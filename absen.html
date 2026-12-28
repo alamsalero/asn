@@ -2,289 +2,1740 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Absensi - Alam Salero Nusantara</title>
-    <!-- Tailwind CSS -->
+    <link rel="icon" type="image/png" href="logo.png">
+
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emeraldBrand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        goldBrand: {
+                            100: '#fef3c7',
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara interaksi (tanpa file audio eksternal) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        /* =========================================================
+           GAYA DASAR & LATAR BELAKANG TEMA
+           ========================================================= */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background 0.45s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        /* Tema 1: Portal Absensi Kiosk (Terang Hangat - Emerald & Emas Nusantara) */
+        body.theme-kiosk {
+            background:
+                radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.14) 0%, transparent 38%),
+                radial-gradient(circle at 50% 95%, rgba(6, 95, 70, 0.08) 0%, transparent 50%),
+                linear-gradient(135deg, #f4f7f6 0%, #eef5f2 50%, #f8fafc 100%);
+            color: #0f172a;
+        }
+
+        /* Tema 2: Portal Pendaftaran Karyawan (Gelap Elegan - Midnight Indigo & Slate) */
+        body.theme-register {
+            background:
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.25) 0%, transparent 45%),
+                radial-gradient(circle at 90% 80%, rgba(14, 165, 233, 0.20) 0%, transparent 45%),
+                linear-gradient(135deg, #0b1120 0%, #111827 55%, #0f172a 100%);
+            color: #f8fafc;
+        }
+
+        /* Pola motif titik halus khas dekorasi modern */
+        .pattern-dots {
+            background-image: radial-gradient(rgba(6, 95, 70, 0.09) 1px, transparent 1px);
+            background-size: 22px 22px;
+        }
+
+        .pattern-grid-dark {
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Tombol Numpad Taktil */
         .numpad-btn {
-            transition: all 0.1s;
+            touch-action: manipulation;
+            user-select: none;
+            transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.12s ease;
         }
         .numpad-btn:active {
-            transform: scale(0.9);
-            background-color: #e2e8f0;
+            transform: scale(0.93);
         }
-        
-        /* Animasi Toast / Notifikasi */
+
+        /* Efek Animasi Masuk / Error */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-fade-up {
+            animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes shakeX {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shakeX 0.38s ease-in-out;
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.92); opacity: 0.9; }
+            70% { transform: scale(1.35); opacity: 0; }
+            100% { transform: scale(1.35); opacity: 0; }
+        }
+        .gps-pulse::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 9999px;
+            background: currentColor;
+            animation: pulseRing 1.8s infinite;
+            z-index: 0;
+        }
+
+        @keyframes shrinkBar {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+        .countdown-bar {
+            animation: shrinkBar 4s linear forwards;
+        }
+
+        /* Custom Toast Notification */
         #toast {
-            visibility: hidden; min-width: 250px; background-color: rgba(15, 23, 42, 0.95);
-            backdrop-filter: blur(8px); color: #fff; text-align: center; border-radius: 9999px;
-            padding: 12px 24px; position: fixed; z-index: 50; left: 50%;
-            transform: translateX(-50%) translateY(20px); bottom: 30px; font-size: 14px; font-weight: 600;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); transition: all 0.4s ease; opacity: 0;
+            visibility: hidden;
+            opacity: 0;
+            transform: translateX(-50%) translateY(20px);
+            transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        #toast.show { visibility: visible; opacity: 1; transform: translateX(-50%) translateY(0); bottom: 40px; }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Custom Scrollbar ringan */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
     </style>
 </head>
-<body class="bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 text-slate-800 min-h-screen flex flex-col antialiased">
+<body class="theme-kiosk min-h-screen flex flex-col antialiased relative">
 
-    <!-- Loading Screen (Saat pertama kali buka web) -->
-    <div id="loadingScreen" class="fixed inset-0 bg-white/90 backdrop-blur-md z-50 flex flex-col items-center justify-center transition-opacity duration-500">
-        <div class="relative">
-            <div class="w-20 h-20 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin"></div>
+    <!-- Lapisan Pola Dekorasi Latar Belakang -->
+    <div id="bgPattern" class="fixed inset-0 pattern-dots pointer-events-none z-0 transition-opacity duration-500"></div>
+
+    <!-- =========================================================
+         LOADING SCREEN (Saat Sinkronisasi Awal Server)
+         ========================================================= -->
+    <div id="loadingScreen" class="fixed inset-0 bg-white/95 backdrop-blur-md z-50 flex flex-col items-center justify-center transition-opacity duration-500 px-6">
+        <div class="relative mb-6">
+            <div class="w-24 h-24 border-[5px] border-emerald-100 border-t-emerald-600 rounded-full animate-spin"></div>
             <div class="absolute inset-0 flex items-center justify-center">
-                <i class="fas fa-database text-blue-600 text-xl"></i>
+                <div class="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center shadow-inner">
+                    <i class="fas fa-fingerprint text-emerald-600 text-2xl"></i>
+                </div>
             </div>
         </div>
-        <h2 class="text-2xl font-extrabold text-slate-800 mt-6 tracking-tight" id="loadingText">Menghubungkan Server...</h2>
-        <p class="text-sm text-slate-500 mt-2 font-medium" id="loadingSubText">Mengunduh data karyawan</p>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight text-center" id="loadingText">Menghubungkan Server...</h2>
+        <p class="text-sm text-slate-500 mt-1.5 font-medium text-center" id="loadingSubText">Menyiapkan data kode karyawan Alam Salero Nusantara</p>
     </div>
 
-    <!-- MAIN CONTENT CONTAINER -->
-    <main class="flex-grow flex flex-col items-center justify-center p-4 sm:p-6 w-full max-w-md mx-auto relative z-10">
-        
-        <!-- ================= MAIN MENU ================= -->
-        <div id="mainMenu" class="w-full bg-white/70 backdrop-blur-xl border border-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-6 sm:p-8 transition-all duration-300">
-            
-            <!-- LOGO & HEADER -->
-            <div class="flex flex-col items-center mb-8">
-                <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 mb-3 transform hover:scale-105 transition-transform duration-300">
-                    <!-- Silakan ganti logo.png dengan nama file logo Anda di Github jika ada -->
-                    <img src="logo.png" alt="Logo" class="w-16 h-16 object-contain drop-shadow-sm" id="mainLogo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3063/3063822.png'">
-                </div>
-                <h1 class="text-2xl font-extrabold text-slate-800 text-center tracking-tight leading-tight">Alam Salero Nusantara</h1>
-                <p class="text-xs text-blue-600 font-bold mt-2 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">Sistem Absensi PIN Terpadu</p>
-            </div>
+    <!-- =========================================================
+         1. VIEW: PORTAL ABSENSI KIOSK (Menu Utama & Layar Kode)
+         ========================================================= -->
+    <div id="kioskWrapper" class="relative z-10 flex-grow flex flex-col w-full min-h-screen">
 
-            <!-- TOMBOL MENU -->
-            <div class="grid grid-cols-1 gap-4">
-                <button onclick="showRegister()" class="group relative overflow-hidden bg-white border-2 border-slate-200 hover:border-blue-500 text-slate-700 py-4 rounded-2xl font-bold text-lg flex items-center justify-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-                    <i class="fas fa-user-plus mr-3 text-blue-500 group-hover:scale-110 transition-transform duration-300"></i> 
-                    <span>1. Daftar PIN Karyawan</span>
-                </button>
-                
-                <button onclick="showAbsen('masuk')" class="group relative overflow-hidden bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white py-4 rounded-2xl font-bold text-lg flex items-center justify-center transition-all duration-300 shadow-md hover:shadow-[0_10px_20px_rgba(16,185,129,0.3)] hover:-translate-y-1">
-                    <i class="fas fa-sign-in-alt mr-3 group-hover:translate-x-1 transition-transform duration-300"></i> 
-                    <span>2. Absen Masuk</span>
-                </button>
-                
-                <button onclick="showAbsen('pulang')" class="group relative overflow-hidden bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white py-4 rounded-2xl font-bold text-lg flex items-center justify-center transition-all duration-300 shadow-md hover:shadow-[0_10px_20px_rgba(244,63,94,0.3)] hover:-translate-y-1">
-                    <i class="fas fa-sign-out-alt mr-3 group-hover:translate-x-1 transition-transform duration-300"></i> 
-                    <span>3. Absen Pulang</span>
-                </button>
-            </div>
-            
-            <!-- STATUS KONEKSI -->
-            <div class="mt-8 pt-5 border-t border-slate-200/60 flex flex-col items-center">
-                <div class="text-xs font-bold text-slate-500 flex items-center">
-                    <i class="fas fa-cloud-check mr-2 text-blue-500"></i> Database PIN Aktif (<span id="userCount" class="mx-1 text-blue-600">0</span> Karyawan)
-                </div>
-                <button onclick="syncDataFromCloud()" class="mt-3 text-[10px] text-slate-400 hover:text-blue-500 transition-colors flex items-center">
-                    <i class="fas fa-sync-alt mr-1"></i> Sinkronkan Ulang Data
-                </button>
-            </div>
-        </div>
-
-        <!-- ================= FORM DAFTAR KARYAWAN ================= -->
-        <div id="registerView" class="hidden w-full bg-white/80 backdrop-blur-xl border border-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-6 sm:p-8 transition-all flex flex-col">
-            
-            <div class="w-full flex justify-between items-center mb-6">
-                <div class="flex items-center">
-                    <div class="bg-blue-100 p-2 rounded-lg mr-3 text-blue-600"><i class="fas fa-user-plus"></i></div>
-                    <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Daftar Karyawan</h2>
-                </div>
-                <button onclick="returnToMenu()" class="text-slate-400 hover:text-red-500 bg-white hover:bg-red-50 shadow-sm border border-slate-100 rounded-full w-10 h-10 flex items-center justify-center transition-all hover:scale-105">
-                    <i class="fas fa-times fa-lg"></i>
-                </button>
-            </div>
-
-            <!-- Input Fields -->
-            <div class="flex flex-col gap-4">
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">Nama Lengkap</label>
-                    <input type="text" id="regName" placeholder="Contoh: Budi Santoso" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-semibold text-slate-700">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">Divisi / Jabatan</label>
-                    <select id="regJabatan" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-semibold text-slate-700 appearance-none">
-                        <option value="" disabled selected>Pilih Divisi...</option>
-                        <option value="KITCHEN (Chef, Helper Chef)">KITCHEN (Chef, Helper Chef)</option>
-                        <option value="FRONT OFFICE (Palung, Kasir, Waiters, Jusbar, Martabak/Sate)">FRONT OFFICE (Palung, Kasir, Waiters, Jusbar, Martabak/Sate)</option>
-                        <option value="OPERATION (Delivery, Cleaning Service, Security, General Affairs)">OPERATION (Delivery, Cleaning Service, Security, General Affairs)</option>
-                        <option value="BACK OFFICE (Admin, Finance/Accounting, HRD)">BACK OFFICE (Admin, Finance/Accounting, HRD)</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">No HP / WhatsApp</label>
-                    <input type="tel" id="regPhone" placeholder="Contoh: 0812345678" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-semibold text-slate-700">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">Cabang</label>
-                    <select id="regLocation" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-semibold text-slate-700 appearance-none">
-                        <option value="" disabled selected>Pilih Cabang...</option>
-                        <option value="POLDA METRO JAYA">POLDA METRO JAYA</option>
-                        <option value="THE BREEZE BSD">THE BREEZE BSD</option>
-                        <option value="THAMRIN CITY">THAMRIN CITY</option>
-                        <option value="ROA MALAKA">ROA MALAKA</option>
-                        <option value="CENTRAL PARK">CENTRAL PARK</option>
-                        <option value="CILEDUG">CILEDUG</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">Buat PIN (4-6 Angka)</label>
-                    <input type="password" id="regPin" placeholder="Buat PIN Rahasia" inputmode="numeric" pattern="[0-9]*" maxlength="6" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-extrabold tracking-[0.3em] text-slate-700 text-center text-lg">
-                </div>
-            </div>
-
-            <button onclick="submitRegister()" id="btnSubmitReg" class="w-full mt-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-4 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center transition-all hover:-translate-y-1">
-                <i class="fas fa-save mr-2"></i> Simpan Karyawan
+        <!-- Header Atas Kiosk: Status Waktu, Koneksi & Suara -->
+        <header class="w-full max-w-5xl mx-auto px-4 pt-4 sm:pt-6 flex flex-wrap items-center justify-between gap-3">
+            <!-- Indikator Server -->
+            <button onclick="syncDataFromCloud(true)" class="group inline-flex items-center gap-2 bg-white/80 hover:bg-white backdrop-blur-md border border-slate-200/80 shadow-sm px-3.5 py-2 rounded-full text-xs font-bold text-slate-700 transition-all">
+                <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 relative inline-block gps-pulse text-emerald-500"></span>
+                <span id="syncStatusText">Terhubung</span>
+                <span class="text-slate-300">|</span>
+                <span class="text-emerald-700"><span id="userCount">0</span> Karyawan</span>
+                <i id="syncIcon" class="fas fa-rotate text-slate-400 group-hover:text-emerald-600 transition-colors ml-0.5"></i>
             </button>
-        </div>
 
-        <!-- ================= NUMPAD ABSENSI (KASIR) ================= -->
-        <div id="absenView" class="hidden w-full bg-white/80 backdrop-blur-xl border border-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-6 transition-all flex flex-col items-center">
-            
-            <div class="w-full flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div id="absenIconBox" class="p-2 rounded-lg mr-3 text-white"><i id="absenIcon" class="fas"></i></div>
-                    <h2 id="absenTitle" class="text-xl font-extrabold text-slate-800 tracking-tight">Judul</h2>
+            <!-- Jam Digital & Tombol Suara -->
+            <div class="flex items-center gap-2">
+                <div class="inline-flex items-center gap-2 bg-white/80 backdrop-blur-md border border-slate-200/80 shadow-sm px-3.5 py-2 rounded-full text-xs font-bold text-slate-700">
+                    <i class="far fa-clock text-emerald-600"></i>
+                    <span id="liveClock" class="tabular-nums tracking-wide">--:--:-- WIB</span>
                 </div>
-                <button onclick="returnToMenu()" class="text-slate-400 hover:text-red-500 bg-white hover:bg-red-50 shadow-sm border border-slate-100 rounded-full w-10 h-10 flex items-center justify-center transition-all hover:scale-105">
-                    <i class="fas fa-times fa-lg"></i>
+                <button onclick="toggleSound()" id="soundToggleBtn" title="Aktifkan/Matikan Suara" class="w-9 h-9 bg-white/80 hover:bg-white backdrop-blur-md border border-slate-200/80 shadow-sm rounded-full flex items-center justify-center text-slate-600 hover:text-emerald-600 transition-all">
+                    <i id="soundIcon" class="fas fa-volume-high text-xs"></i>
                 </button>
             </div>
+        </header>
 
-            <!-- Layar Numpad -->
-            <div class="w-full mb-6">
-                <p class="text-center text-sm text-slate-500 mb-2 font-bold">Masukkan PIN Rahasia Anda</p>
-                <div class="w-full bg-slate-100 border-2 border-slate-200 h-16 rounded-xl flex items-center justify-center">
-                    <input type="password" id="displayPin" readonly class="bg-transparent w-full text-center text-3xl font-extrabold tracking-[0.5em] text-slate-800 outline-none placeholder-slate-300" placeholder="••••">
+        <!-- Konten Utama Kiosk -->
+        <main class="flex-grow flex flex-col items-center justify-center px-4 py-6 sm:py-8 w-full max-w-lg mx-auto">
+
+            <!-- ------------ A. MENU UTAMA ABSENSI ------------ -->
+            <section id="mainMenu" class="w-full animate-fade-up">
+                <div class="bg-white/85 backdrop-blur-xl border border-white rounded-[2rem] shadow-[0_20px_50px_-15px_rgba(6,78,59,0.14)] overflow-hidden">
+
+                    <!-- Pita Dekorasi Atas (Emerald & Emas) -->
+                    <div class="h-2 w-full bg-gradient-to-r from-emerald-700 via-emerald-500 to-amber-400"></div>
+
+                    <div class="p-6 sm:p-8">
+                        <!-- Logo & Identitas Brand -->
+                        <div class="flex flex-col items-center text-center mb-6">
+                            <div class="relative mb-3">
+                                <div class="w-20 h-20 bg-gradient-to-br from-emerald-50 to-amber-50 rounded-2xl border border-emerald-100 shadow-sm flex items-center justify-center p-2.5">
+                                    <!-- Logo utama (logo.png dari repository pengguna) -->
+                                    <img src="logo.png" alt="Logo Alam Salero Nusantara" class="w-full h-full object-contain" id="mainLogo" onerror="handleLogoFallback(this, 'fallbackLogoKiosk')">
+                                    <!-- Fallback SVG Rumah Gadang Nusantara jika logo.png tidak ditemukan -->
+                                    <svg id="fallbackLogoKiosk" class="hidden w-12 h-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Alam Salero Nusantara">
+                                        <path d="M6 34C14 31 21 20 26 10L32 23L38 10C43 20 50 31 58 34C50 36 42 35 32 32C22 35 14 36 6 34Z" fill="#059669"/>
+                                        <path d="M12 36H52L49 48C48.5 50 46.8 51.5 44.8 51.5H19.2C17.2 51.5 15.5 50 15 48L12 36Z" fill="#064E3B"/>
+                                        <path d="M22 41H42M24 46H40" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+                                        <circle cx="32" cy="12" r="3" fill="#F59E0B"/>
+                                    </svg>
+                                </div>
+                                <span class="absolute -bottom-1.5 -right-1.5 bg-amber-400 text-amber-950 text-[9px] font-black px-2 py-0.5 rounded-full border-2 border-white shadow-sm">
+                                    V2
+                                </span>
+                            </div>
+
+                            <h1 class="text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight leading-tight">
+                                Alam Salero Nusantara
+                            </h1>
+                            <p id="liveDate" class="text-xs font-semibold text-slate-500 mt-1">Memuat tanggal...</p>
+                            <div class="mt-2.5 inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-[11px] font-bold px-3 py-1 rounded-full">
+                                <i class="fas fa-key text-amber-500"></i>
+                                Sistem Absensi Kode Karyawan
+                            </div>
+                        </div>
+
+                        <!-- Kartu Pengaturan Lokasi Absen Cepat -->
+                        <div class="mb-6 bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="menuLocationSelect" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                    <i class="fas fa-location-dot text-emerald-600"></i> Lokasi Absen Aktif
+                                </label>
+                                <button onclick="detectGPS(true)" class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 transition-colors">
+                                    <i id="menuGpsSpin" class="fas fa-crosshairs text-[10px]"></i>
+                                    <span id="menuGpsLabel">Cek GPS</span>
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <select id="menuLocationSelect" onchange="setAbsenLocation(this.value)" class="w-full appearance-none bg-white border border-slate-200 hover:border-emerald-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-bold text-slate-800 outline-none cursor-pointer transition-all">
+                                    <option value="">-- Pilih Cabang Lokasi Absen --</option>
+                                </select>
+                                <i class="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                            </div>
+                            <!-- Baris Info Koordinat GPS -->
+                            <div id="menuGpsInfo" class="mt-2 flex items-center justify-between text-[11px] text-slate-500 font-medium px-0.5">
+                                <span id="menuGpsCoords" class="truncate">Mendeteksi posisi perangkat...</span>
+                                <a id="menuGpsLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-emerald-600 hover:underline font-bold ml-2 shrink-0">Peta <i class="fas fa-arrow-up-right-from-square text-[9px]"></i></a>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Utama: Absen Masuk & Absen Pulang -->
+                        <div class="grid grid-cols-1 gap-3.5">
+                            <button onclick="showAbsen('masuk')" class="group relative overflow-hidden bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white p-4 rounded-2xl shadow-[0_10px_24px_-6px_rgba(16,185,129,0.45)] hover:shadow-[0_14px_28px_-6px_rgba(16,185,129,0.55)] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 text-left flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform">
+                                        <i class="fas fa-right-to-bracket"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-extrabold text-lg leading-tight tracking-tight">Absen Masuk</div>
+                                        <div class="text-xs text-emerald-50/90 font-medium mt-0.5">Catat jam mulai shift kerja</div>
+                                    </div>
+                                </div>
+                                <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center group-hover:translate-x-1 transition-transform">
+                                    <i class="fas fa-chevron-right text-sm"></i>
+                                </div>
+                            </button>
+
+                            <button onclick="showAbsen('pulang')" class="group relative overflow-hidden bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 hover:from-rose-500 hover:to-red-500 text-white p-4 rounded-2xl shadow-[0_10px_24px_-6px_rgba(244,63,94,0.42)] hover:shadow-[0_14px_28px_-6px_rgba(244,63,94,0.52)] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 text-left flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform">
+                                        <i class="fas fa-right-from-bracket"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-extrabold text-lg leading-tight tracking-tight">Absen Pulang</div>
+                                        <div class="text-xs text-rose-50/90 font-medium mt-0.5">Catat jam selesai shift kerja</div>
+                                    </div>
+                                </div>
+                                <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center group-hover:translate-x-1 transition-transform">
+                                    <i class="fas fa-chevron-right text-sm"></i>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Riwayat Singkat Hari Ini (Perangkat Ini) -->
+                        <div id="recentLogContainer" class="hidden mt-6 pt-5 border-t border-slate-100">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                    <i class="fas fa-clock-rotate-left"></i> Riwayat Perangkat Ini
+                                </span>
+                                <button onclick="clearRecentLogs()" class="text-[10px] font-bold text-slate-400 hover:text-rose-500 transition-colors">
+                                    Bersihkan
+                                </button>
+                            </div>
+                            <div id="recentLogList" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tautan Terpisah ke Portal Pendaftaran Karyawan (Berbeda Tampilan) -->
+                <div class="mt-5 flex flex-col items-center">
+                    <button onclick="openRegisterPortal()" class="group inline-flex items-center gap-2.5 bg-slate-900/90 hover:bg-slate-900 text-white px-5 py-3 rounded-2xl text-xs font-bold shadow-lg shadow-slate-900/15 hover:shadow-slate-900/25 transition-all hover:-translate-y-0.5">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-500/30 text-indigo-300 flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                            <i class="fas fa-user-plus text-[11px]"></i>
+                        </span>
+                        <span>Buka Halaman Pendaftaran Karyawan Baru</span>
+                        <i class="fas fa-arrow-right text-[10px] text-slate-400 group-hover:translate-x-0.5 transition-transform"></i>
+                    </button>
+                    <p class="text-[11px] text-slate-400 font-medium mt-2.5">Khusus Admin / HRD & Registrasi Kode Karyawan</p>
+                </div>
+            </section>
+
+            <!-- ------------ B. LAYAR INPUT KODE ABSENSI (NUMPAD) ------------ -->
+            <section id="absenView" class="hidden w-full animate-fade-up">
+                <div class="bg-white/90 backdrop-blur-xl border border-white rounded-[2rem] shadow-[0_20px_50px_-15px_rgba(15,23,42,0.16)] overflow-hidden">
+
+                    <!-- Bar Aksen Warna Sesuai Mode (Masuk/Pulang) -->
+                    <div id="absenAccentBar" class="h-2 w-full bg-gradient-to-r from-emerald-600 to-teal-500"></div>
+
+                    <div class="p-5 sm:p-7">
+                        <!-- Header Kembali & Judul Mode -->
+                        <div class="flex items-center justify-between mb-5">
+                            <div class="flex items-center gap-3">
+                                <div id="absenIconBox" class="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-lg shadow-md bg-emerald-500">
+                                    <i id="absenIcon" class="fas fa-right-to-bracket"></i>
+                                </div>
+                                <div>
+                                    <h2 id="absenTitle" class="text-xl font-extrabold text-slate-900 tracking-tight leading-tight">Absen Masuk</h2>
+                                    <p class="text-xs font-medium text-slate-500">Masukkan 4–6 digit kode unik Anda</p>
+                                </div>
+                            </div>
+                            <button onclick="returnToMenu()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-500 flex items-center justify-center transition-all" title="Kembali ke Menu">
+                                <i class="fas fa-times text-lg"></i>
+                            </button>
+                        </div>
+
+                        <!-- Selector Lokasi Absen Wajib di Layar Absen -->
+                        <div class="mb-5 bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                    <i class="fas fa-store text-emerald-600"></i> Lokasi Absen Saat Ini
+                                </span>
+                                <span id="absenGpsBadge" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600">
+                                    <i class="fas fa-location-crosshairs"></i> GPS: Memuat
+                                </span>
+                            </div>
+                            <div class="relative">
+                                <select id="absenLocationSelect" onchange="setAbsenLocation(this.value)" class="w-full appearance-none bg-white border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-bold text-slate-800 outline-none cursor-pointer transition-all">
+                                    <option value="">-- Wajib Pilih Lokasi Cabang --</option>
+                                </select>
+                                <i class="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <!-- Display Slot Kode Absensi -->
+                        <div class="mb-5">
+                            <div class="flex items-center justify-between mb-2 px-1">
+                                <span class="text-xs font-bold text-slate-600">Kode Karyawan (PIN)</span>
+                                <button onclick="togglePinVisibility()" type="button" class="text-xs font-bold text-slate-500 hover:text-emerald-600 inline-flex items-center gap-1.5 transition-colors">
+                                    <i id="pinEyeIcon" class="fas fa-eye"></i>
+                                    <span id="pinEyeText">Lihat</span>
+                                </button>
+                            </div>
+
+                            <!-- 6 Visual Slot Kode -->
+                            <div id="pinSlotWrapper" class="bg-slate-100/90 border-2 border-slate-200 rounded-2xl p-3 sm:p-3.5 flex items-center justify-center gap-2 sm:gap-3 transition-colors">
+                                <!-- Slot di-render oleh JavaScript -->
+                            </div>
+                            <p class="text-[11px] text-center text-slate-400 font-medium mt-2">
+                                <i class="far fa-keyboard mr-1"></i> Bisa pakai tombol angka layar atau keyboard
+                            </p>
+                        </div>
+
+                        <!-- Numpad Grid Besar & Responsif -->
+                        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 max-w-[320px] mx-auto">
+                            <button type="button" onclick="typePin('1')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">1</button>
+                            <button type="button" onclick="typePin('2')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">2</button>
+                            <button type="button" onclick="typePin('3')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">3</button>
+
+                            <button type="button" onclick="typePin('4')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">4</button>
+                            <button type="button" onclick="typePin('5')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">5</button>
+                            <button type="button" onclick="typePin('6')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">6</button>
+
+                            <button type="button" onclick="typePin('7')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">7</button>
+                            <button type="button" onclick="typePin('8')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">8</button>
+                            <button type="button" onclick="typePin('9')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">9</button>
+
+                            <button type="button" onclick="clearPin()" class="numpad-btn h-14 sm:h-15 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-extrabold text-base rounded-2xl shadow-sm">
+                                C
+                            </button>
+                            <button type="button" onclick="typePin('0')" class="numpad-btn h-14 sm:h-15 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 font-extrabold text-2xl rounded-2xl shadow-sm hover:shadow">0</button>
+                            <button type="button" onclick="backspacePin()" class="numpad-btn h-14 sm:h-15 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-xl rounded-2xl shadow-sm" title="Hapus satu angka">
+                                <i class="fas fa-delete-left"></i>
+                            </button>
+                        </div>
+
+                        <!-- Tombol Kirim Lebar & Jelas -->
+                        <button type="button" onclick="verifyPinAndShowConfirm()" id="btnSubmitAbsen" class="w-full mt-5 py-4 rounded-2xl font-extrabold text-base sm:text-lg text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2.5 transition-all active:scale-[0.99]">
+                            <i class="fas fa-circle-check"></i>
+                            <span id="btnSubmitAbsenText">Verifikasi & Absen Masuk</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer Kiosk -->
+        <footer class="w-full text-center py-4 px-4 text-[11px] font-medium text-slate-400">
+            &copy; <span id="footerYear">2026</span> Alam Salero Nusantara &bull; Terintegrasi Google Sheets
+        </footer>
+    </div>
+
+    <!-- =========================================================
+         2. VIEW: PORTAL PENDAFTARAN KARYAWAN (DESAIN & TEMA BERBEDA)
+         Mode Midnight Indigo Split-Layout khusus HRD / Registrasi
+         ========================================================= -->
+    <div id="registerWrapper" class="hidden relative z-10 min-h-screen flex flex-col">
+
+        <!-- Header Khusus Halaman Pendaftaran -->
+        <header class="w-full border-b border-white/10 bg-slate-950/60 backdrop-blur-xl sticky top-0 z-20">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 shrink-0">
+                        <i class="fas fa-id-badge text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-sm font-extrabold text-white tracking-tight truncate">Portal Registrasi Karyawan</div>
+                        <div class="text-[11px] text-indigo-300 font-medium truncate">Alam Salero Nusantara &bull; Onboarding</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="copyRegisterLink()" class="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 text-xs font-bold px-3 py-2 rounded-xl transition-all" title="Salin tautan langsung ke halaman daftar ini">
+                        <i class="fas fa-link text-sky-400"></i>
+                        <span class="hidden sm:inline">Salin Link</span>
+                    </button>
+                    <button onclick="returnToKiosk()" class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-md shadow-emerald-500/20 transition-all">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Ke Absensi</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Konten Utama Split 2 Kolom -->
+        <main class="flex-grow flex items-center justify-center px-4 py-8 sm:py-10">
+            <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-[2rem] overflow-hidden shadow-[0_25px_70px_-15px_rgba(0,0,0,0.6)] border border-white/10 animate-fade-up">
+
+                <!-- PANEL KIRI: Preview Kartu ID Digital & Panduan -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+                    <!-- Ornamen cahaya -->
+                    <div class="absolute -top-24 -left-24 w-60 h-60 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 -right-24 w-60 h-60 bg-sky-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div class="relative z-10">
+                        <span class="inline-flex items-center gap-1.5 bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-[11px] font-bold px-3 py-1 rounded-full mb-4">
+                            <i class="fas fa-shield-halved text-sky-400"></i> Pendaftaran Kode Unik
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+                            Buat Kartu & Kode Absensi Baru
+                        </h2>
+                        <p class="text-sm text-slate-300 mt-2.5 leading-relaxed">
+                            Daftarkan data karyawan beserta kode rahasia 4–6 angka untuk digunakan saat Absen Masuk maupun Absen Pulang di seluruh cabang.
+                        </p>
+
+                        <!-- Live Preview Kartu ID Karyawan -->
+                        <div class="mt-6 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-xl">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-9 h-9 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0">
+                                        <img src="logo.png" alt="Logo" class="w-full h-full object-contain" onerror="handleLogoFallback(this, 'fallbackLogoReg')">
+                                        <svg id="fallbackLogoReg" class="hidden w-6 h-6" viewBox="0 0 64 64" fill="none">
+                                            <path d="M6 34C14 31 21 20 26 10L32 23L38 10C43 20 50 31 58 34C50 36 42 35 32 32C22 35 14 36 6 34Z" fill="#059669"/>
+                                            <path d="M12 36H52L49 48C48.5 50 46.8 51.5 44.8 51.5H19.2C17.2 51.5 15.5 50 15 48L12 36Z" fill="#064E3B"/>
+                                            <circle cx="32" cy="12" r="3" fill="#F59E0B"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-indigo-300">Kartu Absensi</div>
+                                        <div class="text-xs font-extrabold text-white">Alam Salero Nusantara</div>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">AKTIF</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <div>
+                                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Nama Karyawan</div>
+                                    <div id="previewName" class="text-lg font-extrabold text-white truncate">Nama Lengkap...</div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                                    <div>
+                                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Divisi</div>
+                                        <div id="previewJabatan" class="text-xs font-bold text-indigo-200 truncate">Belum dipilih</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Cabang Asal</div>
+                                        <div id="previewLocation" class="text-xs font-bold text-sky-300 truncate">Belum dipilih</div>
+                                    </div>
+                                </div>
+                                <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+                                    <div>
+                                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Kode Absen</div>
+                                        <div id="previewPin" class="text-base font-black tracking-[0.28em] text-amber-300">••••</div>
+                                    </div>
+                                    <i class="fas fa-qrcode text-2xl text-white/30"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistik Database & Panduan Singkat -->
+                    <div class="relative z-10 mt-6 pt-5 border-t border-white/10 space-y-2.5 text-xs text-slate-300">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-circle-check text-emerald-400"></i>
+                            <span>Tercatat <strong id="regUserCount" class="text-white">0</strong> karyawan aktif di server</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-circle-check text-emerald-400"></i>
+                            <span>Kode harus unik & tidak boleh sama dengan karyawan lain</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-circle-check text-emerald-400"></i>
+                            <span>Karyawan bisa langsung absen segera setelah disimpan</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL KANAN: Formulir Registrasi Bersih (Putih Kontras) -->
+                <div class="lg:col-span-7 bg-white text-slate-800 p-6 sm:p-8 lg:p-10">
+                    <div class="mb-6">
+                        <h3 class="text-xl font-extrabold text-slate-900 tracking-tight">Formulir Data Karyawan</h3>
+                        <p class="text-xs text-slate-500 mt-1">Lengkapi semua kolom bertanda (<span class="text-rose-500">*</span>) untuk menyimpan ke database.</p>
+                    </div>
+
+                    <form id="registerForm" onsubmit="event.preventDefault(); submitRegister();" class="space-y-5">
+
+                        <!-- Bagian 1: Identitas -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="regName" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                    Nama Lengkap <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <i class="fas fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                    <input type="text" id="regName" oninput="updateIdCardPreview()" placeholder="Contoh: Budi Santoso" required
+                                        class="w-full pl-9 pr-4 py-3 bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl outline-none text-sm font-semibold text-slate-800 transition-all">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="regPhone" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                    No HP / WhatsApp <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <i class="fab fa-whatsapp absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-500 text-sm"></i>
+                                    <input type="tel" id="regPhone" placeholder="Contoh: 081234567890" required
+                                        class="w-full pl-9 pr-4 py-3 bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl outline-none text-sm font-semibold text-slate-800 transition-all">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bagian 2: Penempatan -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="regJabatan" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                    Divisi / Jabatan <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <i class="fas fa-briefcase absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                    <select id="regJabatan" onchange="updateIdCardPreview()" required
+                                        class="w-full appearance-none pl-9 pr-9 py-3 bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl outline-none text-sm font-semibold text-slate-800 cursor-pointer transition-all">
+                                        <option value="" disabled selected>Pilih Divisi...</option>
+                                        <option value="KITCHEN (Chef, Helper Chef)">KITCHEN (Chef, Helper Chef)</option>
+                                        <option value="FRONT OFFICE (Palung, Kasir, Waiters, Jusbar, Martabak/Sate)">FRONT OFFICE (Palung, Kasir, Waiters, Jusbar, Martabak/Sate)</option>
+                                        <option value="OPERATION (Delivery, Cleaning Service, Security, General Affairs)">OPERATION (Delivery, Cleaning Service, Security, General Affairs)</option>
+                                        <option value="BACK OFFICE (Admin, Finance/Accounting, HRD)">BACK OFFICE (Admin, Finance/Accounting, HRD)</option>
+                                    </select>
+                                    <i class="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="regLocation" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                    Cabang Penempatan <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <i class="fas fa-store absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                    <select id="regLocation" onchange="updateIdCardPreview()" required
+                                        class="w-full appearance-none pl-9 pr-9 py-3 bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl outline-none text-sm font-semibold text-slate-800 cursor-pointer transition-all">
+                                        <option value="" disabled selected>Pilih Cabang...</option>
+                                    </select>
+                                    <i class="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bagian 3: Pembuatan Kode / PIN Absensi -->
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 sm:p-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <label for="regPin" class="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
+                                    <i class="fas fa-key text-indigo-600"></i>
+                                    Buat Kode Absensi (4–6 Angka) <span class="text-rose-500">*</span>
+                                </label>
+                                <button type="button" onclick="generateUniquePin()" class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg shadow-sm inline-flex items-center gap-1 transition-all hover:bg-indigo-50">
+                                    <i class="fas fa-wand-magic-sparkles"></i> Acak Kode Unik
+                                </button>
+                            </div>
+
+                            <div class="relative flex items-center">
+                                <input type="text" id="regPin" inputmode="numeric" maxlength="6" placeholder="Contoh: 4829" required
+                                    oninput="handleRegPinInput(this)"
+                                    class="w-full pl-4 pr-12 py-3.5 bg-white border-2 border-indigo-200 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 rounded-xl outline-none text-center font-black tracking-[0.4em] text-xl text-slate-800 transition-all">
+                                <button type="button" onclick="toggleRegPinVisibility()" class="absolute right-3 w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-indigo-600 flex items-center justify-center transition-colors" title="Tampilkan/Sembunyikan Kode">
+                                    <i id="regPinEyeIcon" class="fas fa-eye-slash text-sm"></i>
+                                </button>
+                            </div>
+
+                            <!-- Indikator Validasi Kode Real-Time -->
+                            <div id="regPinStatus" class="mt-2 text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                                <i class="fas fa-info-circle text-indigo-400"></i>
+                                <span>Masukkan 4 sampai 6 angka unik untuk login absensi.</span>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Aksi -->
+                        <div class="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+                            <button type="button" onclick="resetRegisterForm()" class="sm:w-1/3 py-3.5 rounded-xl font-bold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+                                Reset Form
+                            </button>
+                            <button type="submit" id="btnSubmitReg" class="sm:w-2/3 py-3.5 rounded-xl font-extrabold text-sm sm:text-base text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+                                <i class="fas fa-floppy-disk"></i>
+                                <span>Simpan Data Karyawan</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- =========================================================
+         3. MODAL: KONFIRMASI IDENTITAS & STRUK ABSENSI
+         (Pengganti alert() / confirm() agar aman & elegan)
+         ========================================================= -->
+    <div id="absenModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] w-full max-w-sm shadow-2xl overflow-hidden animate-fade-up">
+
+            <!-- State A: Konfirmasi Identitas Sebelum Kirim -->
+            <div id="modalConfirmContent" class="p-6">
+                <div class="text-center mb-5">
+                    <div id="confirmBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-3 bg-emerald-100 text-emerald-700">
+                        <i class="fas fa-right-to-bracket"></i> Absen Masuk
+                    </div>
+                    <h3 class="text-xl font-black text-slate-900 leading-tight" id="confirmName">Nama Karyawan</h3>
+                    <p class="text-xs font-semibold text-slate-500 mt-1" id="confirmJabatan">Divisi</p>
+                </div>
+
+                <!-- Ringkasan Detail Absensi -->
+                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-2.5 text-xs mb-5">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-slate-500 font-medium">Lokasi Absen</span>
+                        <span id="confirmLokasiAbsen" class="font-extrabold text-slate-900 text-right">-</span>
+                    </div>
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-slate-500 font-medium">Cabang Terdaftar</span>
+                        <span id="confirmLokasiAsal" class="font-bold text-slate-600 text-right">-</span>
+                    </div>
+                    <div id="crossBranchWarning" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 font-semibold flex items-center gap-2">
+                        <i class="fas fa-triangle-exclamation text-amber-500 shrink-0"></i>
+                        <span>Absen dilakukan di luar cabang asal (Tugas / BKO).</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                        <span class="text-slate-500 font-medium">Waktu</span>
+                        <span id="confirmWaktu" class="font-bold text-slate-800 tabular-nums">-</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 font-medium">Status GPS</span>
+                        <span id="confirmGps" class="font-bold text-slate-600 text-right truncate max-w-[175px]">-</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" onclick="closeAbsenModal()" class="py-3.5 rounded-xl font-bold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+                        Batal
+                    </button>
+                    <button type="button" id="btnFinalSend" onclick="submitAttendanceConfirmed()" class="py-3.5 rounded-xl font-extrabold text-sm text-white bg-emerald-600 hover:bg-emerald-500 shadow-md flex items-center justify-center gap-2 transition-all">
+                        <i class="fas fa-paper-plane"></i> Ya, Kirim
+                    </button>
                 </div>
             </div>
 
-            <!-- Tombol Numpad -->
-            <div class="grid grid-cols-3 gap-3 w-full max-w-[280px]">
-                <button onclick="typePin('1')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">1</button>
-                <button onclick="typePin('2')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">2</button>
-                <button onclick="typePin('3')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">3</button>
-                
-                <button onclick="typePin('4')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">4</button>
-                <button onclick="typePin('5')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">5</button>
-                <button onclick="typePin('6')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">6</button>
-                
-                <button onclick="typePin('7')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">7</button>
-                <button onclick="typePin('8')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">8</button>
-                <button onclick="typePin('9')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">9</button>
-                
-                <button onclick="clearPin()" class="numpad-btn bg-rose-50 border border-rose-200 text-rose-500 font-bold text-xl py-4 rounded-xl shadow-sm hover:bg-rose-100">C</button>
-                <button onclick="typePin('0')" class="numpad-btn bg-white border border-slate-200 text-slate-700 font-bold text-2xl py-4 rounded-xl shadow-sm hover:shadow-md">0</button>
-                <button onclick="verifyPinAndAbsen()" id="btnSubmitAbsen" class="numpad-btn bg-blue-500 border border-blue-600 text-white font-bold text-xl py-4 rounded-xl shadow-sm hover:bg-blue-600"><i class="fas fa-check"></i></button>
+            <!-- State B: Struk Bukti Absensi Berhasil -->
+            <div id="modalSuccessContent" class="hidden p-6 text-center">
+                <div id="successIconCircle" class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-4 shadow-inner">
+                    <i class="fas fa-check"></i>
+                </div>
+                <h3 class="text-xl font-black text-slate-900">Absensi Tercatat!</h3>
+                <p id="successSubTitle" class="text-sm text-slate-600 mt-1 font-medium">Terima kasih atas kehadiran Anda</p>
+
+                <div class="mt-4 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-left space-y-2 text-xs">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Nama</span>
+                        <span id="receiptName" class="font-extrabold text-slate-900 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Tipe</span>
+                        <span id="receiptMode" class="font-extrabold uppercase text-emerald-700">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Lokasi Absen</span>
+                        <span id="receiptLocation" class="font-bold text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Waktu</span>
+                        <span id="receiptTime" class="font-bold text-slate-800 tabular-nums">-</span>
+                    </div>
+                </div>
+
+                <!-- Bar Progress Auto-Close -->
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-5">
+                    <div id="successProgressBar" class="h-full bg-emerald-500"></div>
+                </div>
+                <button type="button" onclick="finishSuccessAndReturn()" class="w-full mt-4 py-3 rounded-xl font-bold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all">
+                    Selesai & Kembali
+                </button>
             </div>
         </div>
+    </div>
 
-    </main>
+    <!-- =========================================================
+         4. TOAST NOTIFICATION (Pengganti alert() ringan)
+         ========================================================= -->
+    <div id="toast" class="fixed bottom-6 left-1/2 z-50 max-w-[92vw] px-5 py-3 rounded-full shadow-2xl text-white text-xs sm:text-sm font-bold flex items-center gap-2.5 backdrop-blur-md">
+        <i id="toastIcon" class="fas fa-info-circle"></i>
+        <span id="toastText">Notifikasi</span>
+    </div>
 
-    <!-- Elemen Toast untuk pesan peringatan/sukses -->
-    <div id="toast">Notifikasi</div>
-
+    <!-- =========================================================
+         5. LOGIKA JAVASCRIPT UTAMA
+         ========================================================= -->
     <script>
         // =========================================================================
-        // 🔴 PASTE URL WEB APP DARI GOOGLE APPS SCRIPT ANDA DI BAWAH SINI 🔴
+        // 🔴 URL WEB APP GOOGLE APPS SCRIPT (TETAP TERHUBUNG KE SERVER ANDA) 🔴
         // =========================================================================
-        const APPSCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDprCZo92-nq-AP33DoJsI6tsqMPVhVOn9LoMLBezRYwatXLmjIZDgwfHqzk5T8U5ihg/exec";
-        
-        let employeeData = []; 
-        let currentMode = ''; 
-        let currentPin = '';
-        let isProcessing = false;
+        const APPSCRIPT_URL = "https://script.google.com/macros/s/AKfycbwBDQjDgmEm1uB5BzUcpcHWn1IM4PZGmiDHVBvHNHHISkm4YyFYkziTcOG94obVJ_KHaA/exec";
 
-        // Dijalankan saat web pertama kali dibuka
-        async function init() {
-            await syncDataFromCloud();
+        // Daftar Cabang Resmi Alam Salero Nusantara
+        const BRANCH_LIST = [
+            "POLDA METRO JAYA",
+            "THE BREEZE BSD",
+            "THAMRIN CITY",
+            "ROA MALAKA",
+            "CENTRAL PARK",
+            "CILEDUG"
+        ];
+
+        // Kunci Penyimpanan Lokal (LocalStorage)
+        const STORAGE_KEYS = {
+            EMPLOYEES: 'asn_cached_employees_v2',
+            LOCATION: 'asn_selected_location_v2',
+            SOUND: 'asn_sound_enabled_v2',
+            LOGS: 'asn_recent_logs_v2'
+        };
+
+        // State Aplikasi
+        let employeeData = [];
+        let currentMode = 'masuk';        // 'masuk' atau 'pulang'
+        let currentPin = '';              // Kode angka yang diketik di numpad
+        let showPinNumbers = false;       // Toggle lihat/sembunyikan kode numpad
+        let showRegPinText = true;        // Toggle lihat/sembunyikan kode saat daftar
+        let selectedLocation = '';        // Cabang lokasi absen aktif
+        let soundEnabled = true;          // Status efek suara Tone.js
+        let isProcessing = false;         // Mencegah double-submit
+        let pendingUser = null;           // Menyimpan data karyawan untuk modal konfirmasi
+        let autoCloseTimer = null;        // Timer auto-tutup struk berhasil
+        let synth = null;                 // Synth Tone.js
+
+        // State GPS
+        let gpsState = {
+            status: 'idle',               // 'idle' | 'loading' | 'ready' | 'error'
+            lat: null,
+            lng: null,
+            accuracy: null,
+            message: 'Mendeteksi lokasi GPS...'
+        };
+
+        // =========================================================================
+        // INISIALISASI APLIKASI
+        // =========================================================================
+        window.onload = async function () {
+            document.getElementById('footerYear').textContent = new Date().getFullYear();
+
+            // 1. Muat preferensi suara & lokasi cabang tersimpan
+            loadPreferences();
+
+            // 2. Isi opsi dropdown cabang di seluruh tampilan
+            populateBranchDropdowns();
+
+            // 3. Jalankan jam digital real-time (WIB)
+            startLiveClock();
+
+            // 4. Siapkan tampilan awal berdasarkan hash/query URL (#daftar atau ?page=daftar)
+            applyInitialRoute();
+
+            // 5. Render slot kode numpad & riwayat absensi perangkat ini
+            renderPinSlots();
+            renderRecentLogs();
+
+            // 6. Mulai deteksi GPS otomatis secara non-blocking
+            detectGPS(false);
+
+            // 7. Dengarkan input keyboard fisik (desktop / tablet keyboard)
+            window.addEventListener('keydown', handlePhysicalKeyboard);
+            window.addEventListener('hashchange', applyInitialRoute);
+
+            // 8. Muat cache lokal dulu agar cepat, lalu sinkronisasi data terbaru dari server
+            loadCachedEmployees();
+            await syncDataFromCloud(false);
+        };
+
+        // =========================================================================
+        // UTILITAS: KEAMANAN TEKS & FALLBACK LOGO
+        // =========================================================================
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
         }
 
-        // --- FETCH DATA PIN KARYAWAN DARI GOOGLE SHEETS ---
-        async function syncDataFromCloud() {
-            document.getElementById('loadingScreen').classList.remove('hidden');
+        function handleLogoFallback(imgEl, fallbackId) {
+            imgEl.classList.add('hidden');
+            const fallback = document.getElementById(fallbackId);
+            if (fallback) fallback.classList.remove('hidden');
+        }
+
+        // =========================================================================
+        // EFEK SUARA (TONE.JS)
+        // =========================================================================
+        function initToneIfNeeded() {
             try {
-                const response = await fetch(APPSCRIPT_URL);
-                const data = await response.json();
-                employeeData = data; // Simpan data ke memory lokal perangkat
-                
-                document.getElementById('userCount').textContent = employeeData.length;
-                document.getElementById('loadingScreen').classList.add('hidden');
-                showToast("Database PIN sinkron!", "success");
-            } catch (error) {
-                console.error("Gagal sinkron:", error);
-                document.getElementById('loadingScreen').classList.add('hidden');
-                showToast("Gagal mengambil data. Cek koneksi internet.", "error");
+                if (typeof Tone !== 'undefined' && !synth) {
+                    Tone.start();
+                    synth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.005, decay: 0.08, sustain: 0.01, release: 0.08 }
+                    }).toDestination();
+                }
+            } catch (err) {
+                // Abaikan jika browser memblokir audio
             }
         }
 
-        // --- SISTEM NAVIGASI (PINDAH-PINDAH LAYAR) ---
-        function returnToMenu() {
-            document.getElementById('registerView').classList.add('hidden');
-            document.getElementById('absenView').classList.add('hidden');
-            document.getElementById('mainMenu').classList.remove('hidden');
-            clearPin();
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                initToneIfNeeded();
+                if (!synth) return;
+                const now = Tone.now();
+                if (type === 'tap') {
+                    synth.triggerAttackRelease('C6', '0.03', now, 0.12);
+                } else if (type === 'clear') {
+                    synth.triggerAttackRelease('E5', '0.04', now, 0.12);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease('A3', '0.1', now, 0.25);
+                    synth.triggerAttackRelease('F3', '0.14', now + 0.11, 0.25);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease('C5', '0.08', now, 0.22);
+                    synth.triggerAttackRelease('E5', '0.08', now + 0.08, 0.22);
+                    synth.triggerAttackRelease('G5', '0.16', now + 0.16, 0.25);
+                }
+            } catch (err) {
+                // Audio opsional, jangan ganggu fungsi utama
+            }
         }
 
-        function showRegister() {
-            document.getElementById('mainMenu').classList.add('hidden');
-            document.getElementById('registerView').classList.remove('hidden');
-            
-            // Mengosongkan form saat layar dibuka
-            document.getElementById('regName').value = '';
-            document.getElementById('regJabatan').value = '';
-            document.getElementById('regPhone').value = '';
-            document.getElementById('regLocation').value = '';
-            document.getElementById('regPin').value = '';
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            try {
+                localStorage.setItem(STORAGE_KEYS.SOUND, soundEnabled ? '1' : '0');
+            } catch (e) {}
+            updateSoundUI();
+            if (soundEnabled) playTone('tap');
+            showToast(soundEnabled ? "Suara tombol diaktifkan" : "Suara tombol dimatikan", "info");
+        }
+
+        function updateSoundUI() {
+            const icon = document.getElementById('soundIcon');
+            if (!icon) return;
+            icon.className = soundEnabled ? 'fas fa-volume-high text-xs text-emerald-600' : 'fas fa-volume-xmark text-xs text-slate-400';
+        }
+
+        // =========================================================================
+        // JAM & TANGGAL REAL-TIME (FORMAT INDONESIA)
+        // =========================================================================
+        function startLiveClock() {
+            function tick() {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                }).replace(/\./g, ':');
+                const dateStr = now.toLocaleDateString('id-ID', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+                const clockEl = document.getElementById('liveClock');
+                const dateEl = document.getElementById('liveDate');
+                if (clockEl) clockEl.textContent = `${timeStr} WIB`;
+                if (dateEl) dateEl.textContent = dateStr;
+            }
+            tick();
+            setInterval(tick, 1000);
+        }
+
+        // =========================================================================
+        // ROUTING & PERGANTIAN TAMPILAN (ABSENSI VS DAFTAR BERBEDA TEMA)
+        // =========================================================================
+        function applyInitialRoute() {
+            const params = new URLSearchParams(window.location.search);
+            const isRegisterRoute = window.location.hash === '#daftar' || params.get('page') === 'daftar';
+
+            if (isRegisterRoute) {
+                switchToRegisterView(false);
+            } else {
+                switchToKioskView(false);
+            }
+        }
+
+        function setHashSafe(hash) {
+            try {
+                if (window.location.hash !== hash) {
+                    history.replaceState(null, '', hash || window.location.pathname + window.location.search);
+                }
+            } catch (e) {
+                // Beberapa lingkungan iframe membatasi history API
+            }
+        }
+
+        function openRegisterPortal() {
+            playTone('tap');
+            switchToRegisterView(true);
+        }
+
+        function returnToKiosk() {
+            playTone('tap');
+            switchToKioskView(true);
+        }
+
+        function switchToRegisterView(updateUrl) {
+            if (updateUrl) setHashSafe('#daftar');
+            document.title = 'Daftar Karyawan - Alam Salero Nusantara';
+
+            // Ganti tema body ke tema gelap elegan khusus Portal Registrasi
+            document.body.classList.remove('theme-kiosk');
+            document.body.classList.add('theme-register');
+            const bgPattern = document.getElementById('bgPattern');
+            bgPattern.classList.remove('pattern-dots');
+            bgPattern.classList.add('pattern-grid-dark');
+
+            document.getElementById('kioskWrapper').classList.add('hidden');
+            document.getElementById('registerWrapper').classList.remove('hidden');
+
+            updateIdCardPreview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchToKioskView(updateUrl) {
+            if (updateUrl) setHashSafe('#absen');
+            document.title = 'Absensi - Alam Salero Nusantara';
+
+            // Ganti tema body kembali ke tema terang hangat Emerald Nusantara
+            document.body.classList.remove('theme-register');
+            document.body.classList.add('theme-kiosk');
+            const bgPattern = document.getElementById('bgPattern');
+            bgPattern.classList.remove('pattern-grid-dark');
+            bgPattern.classList.add('pattern-dots');
+
+            document.getElementById('registerWrapper').classList.add('hidden');
+            document.getElementById('kioskWrapper').classList.remove('hidden');
+            returnToMenu();
+        }
+
+        function returnToMenu() {
+            document.getElementById('absenView').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            clearPin(false);
+            closeAbsenModal();
         }
 
         function showAbsen(tipe) {
+            playTone('tap');
             if (employeeData.length === 0) {
-                showToast("Database kosong! Belum ada karyawan terdaftar.", "error");
+                showToast("Data karyawan kosong atau belum termuat. Coba sinkronkan ulang.", "error");
                 return;
             }
+
             currentMode = tipe;
             document.getElementById('mainMenu').classList.add('hidden');
             document.getElementById('absenView').classList.remove('hidden');
-            
+
             const titleEl = document.getElementById('absenTitle');
             const iconBox = document.getElementById('absenIconBox');
             const iconEl = document.getElementById('absenIcon');
-            
+            const accentBar = document.getElementById('absenAccentBar');
+            const btnSubmit = document.getElementById('btnSubmitAbsen');
+            const btnSubmitText = document.getElementById('btnSubmitAbsenText');
+
             if (tipe === 'masuk') {
                 titleEl.textContent = "Absen Masuk";
-                iconBox.className = "p-2 rounded-lg mr-3 text-white bg-emerald-500 shadow-md shadow-emerald-200";
-                iconEl.className = "fas fa-sign-in-alt";
+                iconBox.className = "w-11 h-11 rounded-2xl flex items-center justify-center text-white text-lg shadow-md shadow-emerald-500/30 bg-emerald-500";
+                iconEl.className = "fas fa-right-to-bracket";
+                accentBar.className = "h-2 w-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-400";
+                btnSubmit.className = "w-full mt-5 py-4 rounded-2xl font-extrabold text-base sm:text-lg text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2.5 transition-all active:scale-[0.99]";
+                btnSubmitText.textContent = "Verifikasi & Absen Masuk";
             } else {
                 titleEl.textContent = "Absen Pulang";
-                iconBox.className = "p-2 rounded-lg mr-3 text-white bg-rose-500 shadow-md shadow-rose-200";
-                iconEl.className = "fas fa-sign-out-alt";
+                iconBox.className = "w-11 h-11 rounded-2xl flex items-center justify-center text-white text-lg shadow-md shadow-rose-500/30 bg-rose-500";
+                iconEl.className = "fas fa-right-from-bracket";
+                accentBar.className = "h-2 w-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-400";
+                btnSubmit.className = "w-full mt-5 py-4 rounded-2xl font-extrabold text-base sm:text-lg text-white bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 shadow-lg shadow-rose-600/25 flex items-center justify-center gap-2.5 transition-all active:scale-[0.99]";
+                btnSubmitText.textContent = "Verifikasi & Absen Pulang";
             }
-            clearPin();
+
+            // Sinkronkan pilihan lokasi terbaru ke dropdown layar absen
+            document.getElementById('absenLocationSelect').value = selectedLocation;
+            updateGpsUI();
+            clearPin(false);
         }
 
-        // --- LOGIKA NUMPAD KASIR ---
+        // =========================================================================
+        // PREFERENSI & DROPDOWN LOKASI CABANG
+        // =========================================================================
+        function loadPreferences() {
+            try {
+                const savedSound = localStorage.getItem(STORAGE_KEYS.SOUND);
+                soundEnabled = savedSound === null ? true : savedSound === '1';
+                updateSoundUI();
+
+                const savedLoc = localStorage.getItem(STORAGE_KEYS.LOCATION);
+                if (savedLoc && BRANCH_LIST.includes(savedLoc)) {
+                    selectedLocation = savedLoc;
+                }
+            } catch (err) {
+                console.warn("LocalStorage tidak tersedia:", err);
+            }
+        }
+
+        function populateBranchDropdowns() {
+            const ids = ['menuLocationSelect', 'absenLocationSelect', 'regLocation'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                // Pertahankan opsi placeholder pertama
+                const firstOpt = el.options[0];
+                el.innerHTML = '';
+                el.appendChild(firstOpt);
+
+                BRANCH_LIST.forEach(branch => {
+                    const opt = document.createElement('option');
+                    opt.value = branch;
+                    opt.textContent = branch;
+                    el.appendChild(opt);
+                });
+            });
+
+            if (selectedLocation) {
+                document.getElementById('menuLocationSelect').value = selectedLocation;
+                document.getElementById('absenLocationSelect').value = selectedLocation;
+            }
+        }
+
+        function setAbsenLocation(loc) {
+            selectedLocation = loc || '';
+            try {
+                if (selectedLocation) {
+                    localStorage.setItem(STORAGE_KEYS.LOCATION, selectedLocation);
+                } else {
+                    localStorage.removeItem(STORAGE_KEYS.LOCATION);
+                }
+            } catch (e) {}
+
+            // Sinkronkan kedua dropdown lokasi
+            const menuSel = document.getElementById('menuLocationSelect');
+            const absenSel = document.getElementById('absenLocationSelect');
+            if (menuSel && menuSel.value !== selectedLocation) menuSel.value = selectedLocation;
+            if (absenSel && absenSel.value !== selectedLocation) absenSel.value = selectedLocation;
+
+            if (selectedLocation) {
+                playTone('tap');
+                showToast(`Lokasi absen disetel ke ${selectedLocation}`, "info");
+            }
+        }
+
+        // =========================================================================
+        // DETEKSI GPS LOKASI ABSEN (OPSIONAL & TIDAK MEMBLOKIR ABSENSI)
+        // =========================================================================
+        function detectGPS(showFeedback) {
+            if (!navigator.geolocation) {
+                gpsState = {
+                    status: 'error',
+                    lat: null,
+                    lng: null,
+                    accuracy: null,
+                    message: 'Browser tidak mendukung GPS'
+                };
+                updateGpsUI();
+                return;
+            }
+
+            gpsState.status = 'loading';
+            gpsState.message = 'Mendeteksi koordinat GPS...';
+            updateGpsUI();
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    gpsState = {
+                        status: 'ready',
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude,
+                        accuracy: pos.coords.accuracy,
+                        message: `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`
+                    };
+                    updateGpsUI();
+                    if (showFeedback) showToast("Koordinat GPS berhasil diperbarui!", "success");
+                },
+                (err) => {
+                    let msg = 'GPS belum aktif / izin ditolak';
+                    if (err.code === 2) msg = 'Sinyal GPS tidak tersedia';
+                    if (err.code === 3) msg = 'Waktu deteksi GPS habis';
+                    gpsState = {
+                        status: 'error',
+                        lat: null,
+                        lng: null,
+                        accuracy: null,
+                        message: msg
+                    };
+                    updateGpsUI();
+                    if (showFeedback) showToast(msg, "error");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
+        function updateGpsUI() {
+            const menuSpin = document.getElementById('menuGpsSpin');
+            const menuLabel = document.getElementById('menuGpsLabel');
+            const menuCoords = document.getElementById('menuGpsCoords');
+            const menuLink = document.getElementById('menuGpsLink');
+            const absenBadge = document.getElementById('absenGpsBadge');
+
+            if (gpsState.status === 'loading') {
+                if (menuSpin) menuSpin.className = 'fas fa-spinner fa-spin text-[10px]';
+                if (menuLabel) menuLabel.textContent = 'Mencari...';
+                if (menuCoords) menuCoords.innerHTML = '<i class="fas fa-satellite-dish mr-1 text-slate-400"></i> Mendeteksi koordinat GPS...';
+                if (menuLink) menuLink.classList.add('hidden');
+                if (absenBadge) {
+                    absenBadge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700';
+                    absenBadge.innerHTML = '<i class="fas fa-spinner fa-spin"></i> GPS: Mencari';
+                }
+            } else if (gpsState.status === 'ready') {
+                const acc = gpsState.accuracy ? ` (±${Math.round(gpsState.accuracy)}m)` : '';
+                if (menuSpin) menuSpin.className = 'fas fa-crosshairs text-[10px] text-emerald-600';
+                if (menuLabel) menuLabel.textContent = 'Perbarui';
+                if (menuCoords) menuCoords.innerHTML = `<i class="fas fa-circle-check text-emerald-500 mr-1"></i> ${gpsState.message}${acc}`;
+                if (menuLink) {
+                    menuLink.href = `https://maps.google.com/?q=${gpsState.lat},${gpsState.lng}`;
+                    menuLink.classList.remove('hidden');
+                }
+                if (absenBadge) {
+                    absenBadge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                    absenBadge.innerHTML = `<i class="fas fa-location-dot"></i> GPS Aktif${acc}`;
+                }
+            } else {
+                if (menuSpin) menuSpin.className = 'fas fa-crosshairs text-[10px]';
+                if (menuLabel) menuLabel.textContent = 'Coba Lagi';
+                if (menuCoords) menuCoords.innerHTML = `<i class="fas fa-triangle-exclamation text-amber-500 mr-1"></i> ${escapeHtml(gpsState.message)}`;
+                if (menuLink) menuLink.classList.add('hidden');
+                if (absenBadge) {
+                    absenBadge.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600';
+                    absenBadge.innerHTML = '<i class="fas fa-location-crosshairs"></i> GPS Nonaktif';
+                }
+            }
+        }
+
+        // =========================================================================
+        // SINKRONISASI DATABASE KARYAWAN DARI GOOGLE SHEETS
+        // =========================================================================
+        function normalizeEmployees(rawList) {
+            if (!Array.isArray(rawList)) return [];
+            return rawList
+                .map(emp => ({
+                    nama: String(emp.nama ?? emp.Nama ?? '').trim(),
+                    jabatan: String(emp.jabatan ?? emp.Jabatan ?? '').trim(),
+                    lokasi: String(emp.lokasi ?? emp.Lokasi ?? '').trim(),
+                    nohp: String(emp.nohp ?? emp.NoHP ?? '').trim(),
+                    // Normalisasi kode/PIN selalu sebagai string tanpa spasi
+                    pin: String(emp.pin ?? emp.PIN ?? emp.kode ?? emp.Kode ?? '').trim()
+                }))
+                .filter(emp => emp.pin !== '');
+        }
+
+        function updateEmployeeCounters() {
+            const count = employeeData.length;
+            const c1 = document.getElementById('userCount');
+            const c2 = document.getElementById('regUserCount');
+            if (c1) c1.textContent = count;
+            if (c2) c2.textContent = count;
+        }
+
+        function loadCachedEmployees() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.EMPLOYEES);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        employeeData = normalizeEmployees(parsed);
+                        updateEmployeeCounters();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function syncDataFromCloud(manualTrigger) {
+            const loadingScreen = document.getElementById('loadingScreen');
+            const syncIcon = document.getElementById('syncIcon');
+            const syncDot = document.getElementById('syncDot');
+            const syncText = document.getElementById('syncStatusText');
+
+            if (syncIcon) syncIcon.classList.add('fa-spin');
+
+            try {
+                const response = await fetch(APPSCRIPT_URL, { cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+
+                employeeData = normalizeEmployees(data);
+                updateEmployeeCounters();
+
+                try {
+                    localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(employeeData));
+                } catch (e) {}
+
+                if (syncDot) syncDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 relative inline-block gps-pulse text-emerald-500';
+                if (syncText) syncText.textContent = 'Terhubung';
+
+                if (manualTrigger) {
+                    playTone('tap');
+                    showToast(`Database sinkron (${employeeData.length} karyawan aktif)`, "success");
+                }
+            } catch (error) {
+                console.error("Gagal sinkronisasi server:", error);
+                if (syncDot) syncDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 relative inline-block';
+                if (syncText) syncText.textContent = employeeData.length > 0 ? 'Cache Lokal' : 'Offline';
+
+                showToast(
+                    employeeData.length > 0
+                        ? "Koneksi terganggu. Menggunakan data tersimpan sementara."
+                        : "Gagal mengambil data server. Periksa koneksi internet.",
+                    "error"
+                );
+            } finally {
+                if (syncIcon) syncIcon.classList.remove('fa-spin');
+                if (loadingScreen && !loadingScreen.classList.contains('hidden')) {
+                    loadingScreen.style.opacity = '0';
+                    setTimeout(() => {
+                        loadingScreen.classList.add('hidden');
+                        loadingScreen.style.opacity = '1';
+                    }, 350);
+                }
+                // Perbarui cek kode unik di halaman daftar jika sedang terbuka
+                if (!document.getElementById('registerWrapper').classList.contains('hidden')) {
+                    checkRegPinAvailability();
+                }
+            }
+        }
+
+        // =========================================================================
+        // LOGIKA NUMPAD, SLOT KODE & KEYBOARD FISIK
+        // =========================================================================
+        function renderPinSlots() {
+            const wrapper = document.getElementById('pinSlotWrapper');
+            if (!wrapper) return;
+            wrapper.innerHTML = '';
+
+            for (let i = 0; i < 6; i++) {
+                const digit = currentPin[i];
+                const slot = document.createElement('div');
+                const isFilled = digit !== undefined;
+
+                slot.className = isFilled
+                    ? 'w-11 h-12 sm:w-12 sm:h-14 rounded-xl bg-white border-2 border-emerald-500 shadow-sm flex items-center justify-center text-2xl font-black text-slate-900 transition-all scale-100'
+                    : 'w-11 h-12 sm:w-12 sm:h-14 rounded-xl bg-white/60 border-2 border-dashed border-slate-300 flex items-center justify-center text-2xl font-black text-slate-300 transition-all';
+
+                if (isFilled) {
+                    slot.textContent = showPinNumbers ? digit : '●';
+                } else {
+                    slot.textContent = '';
+                }
+                wrapper.appendChild(slot);
+            }
+        }
+
         function typePin(num) {
-            if (currentPin.length < 6) { // Maksimal 6 angka
-                currentPin += num;
-                document.getElementById('displayPin').value = currentPin;
+            if (isProcessing) return;
+            if (currentPin.length < 6) {
+                playTone('tap');
+                currentPin += String(num);
+                renderPinSlots();
             }
         }
 
-        function clearPin() {
-            currentPin = '';
-            document.getElementById('displayPin').value = '';
+        function backspacePin() {
+            if (isProcessing || currentPin.length === 0) return;
+            playTone('clear');
+            currentPin = currentPin.slice(0, -1);
+            renderPinSlots();
         }
 
-        // --- PROSES SIMPAN KARYAWAN BARU KE SPREADSHEET ---
+        function clearPin(withSound = true) {
+            if (withSound && currentPin.length > 0) playTone('clear');
+            currentPin = '';
+            renderPinSlots();
+        }
+
+        function togglePinVisibility() {
+            showPinNumbers = !showPinNumbers;
+            document.getElementById('pinEyeIcon').className = showPinNumbers ? 'fas fa-eye-slash' : 'fas fa-eye';
+            document.getElementById('pinEyeText').textContent = showPinNumbers ? 'Sembunyi' : 'Lihat';
+            renderPinSlots();
+        }
+
+        function shakePinBox() {
+            const box = document.getElementById('pinSlotWrapper');
+            if (!box) return;
+            box.classList.remove('animate-shake', 'border-rose-400');
+            void box.offsetWidth; // paksa reflow agar animasi dapat berulang
+            box.classList.add('animate-shake', 'border-rose-400');
+            setTimeout(() => box.classList.remove('border-rose-400'), 700);
+        }
+
+        function handlePhysicalKeyboard(e) {
+            const absenVisible = !document.getElementById('absenView').classList.contains('hidden');
+            const kioskVisible = !document.getElementById('kioskWrapper').classList.contains('hidden');
+            const modalVisible = !document.getElementById('absenModal').classList.contains('hidden');
+
+            if (!kioskVisible || !absenVisible) return;
+
+            if (modalVisible) {
+                if (e.key === 'Escape') closeAbsenModal();
+                if (e.key === 'Enter' && !document.getElementById('modalConfirmContent').classList.contains('hidden')) {
+                    submitAttendanceConfirmed();
+                }
+                return;
+            }
+
+            if (/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+                typePin(e.key);
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                backspacePin();
+            } else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') {
+                clearPin(true);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                verifyPinAndShowConfirm();
+            }
+        }
+
+        // =========================================================================
+        // VERIFIKASI KODE, KONFIRMASI & PENGIRIMAN ABSENSI
+        // =========================================================================
+        function verifyPinAndShowConfirm() {
+            if (isProcessing) return;
+
+            if (!selectedLocation) {
+                playTone('error');
+                showToast("Silakan pilih Lokasi Absen (Cabang) terlebih dahulu!", "error");
+                const sel = document.getElementById('absenLocationSelect');
+                if (sel) sel.focus();
+                return;
+            }
+
+            if (currentPin.length < 4) {
+                playTone('error');
+                shakePinBox();
+                showToast("Masukkan Kode Karyawan minimal 4 angka!", "error");
+                return;
+            }
+
+            // Cari karyawan berdasarkan kode (normalisasi string agar aman dari angka nol di depan)
+            const user = employeeData.find(emp => String(emp.pin).trim() === String(currentPin).trim());
+            if (!user) {
+                playTone('error');
+                shakePinBox();
+                showToast("Kode Karyawan salah atau belum terdaftar!", "error");
+                clearPin(false);
+                return;
+            }
+
+            pendingUser = user;
+            playTone('tap');
+
+            // Isi data modal konfirmasi identitas
+            const badge = document.getElementById('confirmBadge');
+            const btnSend = document.getElementById('btnFinalSend');
+
+            if (currentMode === 'masuk') {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-3 bg-emerald-100 text-emerald-700";
+                badge.innerHTML = '<i class="fas fa-right-to-bracket"></i> Absen Masuk';
+                btnSend.className = "py-3.5 rounded-xl font-extrabold text-sm text-white bg-emerald-600 hover:bg-emerald-500 shadow-md flex items-center justify-center gap-2 transition-all";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-3 bg-rose-100 text-rose-700";
+                badge.innerHTML = '<i class="fas fa-right-from-bracket"></i> Absen Pulang';
+                btnSend.className = "py-3.5 rounded-xl font-extrabold text-sm text-white bg-rose-600 hover:bg-rose-500 shadow-md flex items-center justify-center gap-2 transition-all";
+            }
+
+            document.getElementById('confirmName').textContent = user.nama || '-';
+            document.getElementById('confirmJabatan').textContent = user.jabatan || '-';
+            document.getElementById('confirmLokasiAbsen').textContent = selectedLocation;
+            document.getElementById('confirmLokasiAsal').textContent = user.lokasi || '-';
+            document.getElementById('confirmWaktu').textContent = new Date().toLocaleString('id-ID');
+
+            // Tampilkan status GPS
+            if (gpsState.status === 'ready') {
+                document.getElementById('confirmGps').textContent = `${gpsState.lat.toFixed(4)}, ${gpsState.lng.toFixed(4)}`;
+            } else {
+                document.getElementById('confirmGps').textContent = 'Tidak aktif';
+            }
+
+            // Peringatan halus jika cabang lokasi absen berbeda dari cabang terdaftar
+            const isCrossBranch = user.lokasi && user.lokasi.toUpperCase() !== selectedLocation.toUpperCase();
+            document.getElementById('crossBranchWarning').classList.toggle('hidden', !isCrossBranch);
+
+            // Reset tombol & tampilkan modal konfirmasi
+            btnSend.disabled = false;
+            btnSend.innerHTML = '<i class="fas fa-paper-plane"></i> Ya, Kirim';
+            document.getElementById('modalConfirmContent').classList.remove('hidden');
+            document.getElementById('modalSuccessContent').classList.add('hidden');
+            document.getElementById('absenModal').classList.remove('hidden');
+        }
+
+        function closeAbsenModal() {
+            if (autoCloseTimer) {
+                clearTimeout(autoCloseTimer);
+                autoCloseTimer = null;
+            }
+            document.getElementById('absenModal').classList.add('hidden');
+            pendingUser = null;
+        }
+
+        async function submitAttendanceConfirmed() {
+            if (!pendingUser || isProcessing) return;
+            isProcessing = true;
+
+            const user = pendingUser;
+            const btnSend = document.getElementById('btnFinalSend');
+            btnSend.disabled = true;
+            btnSend.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...';
+
+            const timestamp = new Date().toLocaleString('id-ID');
+            const koordinat = gpsState.status === 'ready'
+                ? `${gpsState.lat.toFixed(6)}, ${gpsState.lng.toFixed(6)}`
+                : 'GPS Tidak Aktif';
+            const mapsUrl = gpsState.status === 'ready'
+                ? `https://maps.google.com/?q=${gpsState.lat},${gpsState.lng}`
+                : '';
+
+            // Payload kompatibel penuh dengan Apps Script lama + tambahan lokasi absen & GPS
+            const payload = {
+                action: "absensi",
+                waktu: timestamp,
+                nama: user.nama,
+                jabatan: user.jabatan,
+                lokasi: selectedLocation,          // Lokasi cabang tempat absen dilakukan
+                lokasi_absen: selectedLocation,
+                lokasi_asal: user.lokasi,          // Cabang penempatan asli karyawan
+                kode: currentPin,
+                koordinat: koordinat,
+                maps_url: mapsUrl,
+                akurasi_gps: gpsState.accuracy ? `${Math.round(gpsState.accuracy)}m` : '',
+                tipe: currentMode                  // "masuk" atau "pulang"
+            };
+
+            try {
+                await fetch(APPSCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+
+                playTone('success');
+
+                // Simpan ke riwayat lokal perangkat
+                saveRecentLog({
+                    nama: user.nama,
+                    tipe: currentMode,
+                    lokasi: selectedLocation,
+                    waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':'),
+                    tanggal: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+                });
+
+                // Tampilkan Struk Berhasil
+                showSuccessReceipt(user.nama, currentMode, selectedLocation, timestamp);
+            } catch (error) {
+                console.error("Gagal mengirim absensi:", error);
+                playTone('error');
+                showToast("Gagal mengirim absensi ke server. Cek internet & coba lagi.", "error");
+                btnSend.disabled = false;
+                btnSend.innerHTML = '<i class="fas fa-paper-plane"></i> Ya, Kirim';
+            } finally {
+                isProcessing = false;
+            }
+        }
+
+        function showSuccessReceipt(nama, tipe, lokasi, waktu) {
+            const isMasuk = tipe === 'masuk';
+            const circle = document.getElementById('successIconCircle');
+            const modeText = document.getElementById('receiptMode');
+            const progressBar = document.getElementById('successProgressBar');
+
+            circle.className = isMasuk
+                ? "w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-4 shadow-inner"
+                : "w-16 h-16 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-3xl mb-4 shadow-inner";
+
+            document.getElementById('successSubTitle').textContent = isMasuk
+                ? "Selamat bertugas! Semangat selalu."
+                : "Hati-hati di jalan & terima kasih!";
+
+            document.getElementById('receiptName').textContent = nama;
+            modeText.textContent = isMasuk ? "ABSEN MASUK" : "ABSEN PULANG";
+            modeText.className = isMasuk ? "font-extrabold uppercase text-emerald-700" : "font-extrabold uppercase text-rose-600";
+            document.getElementById('receiptLocation').textContent = lokasi;
+            document.getElementById('receiptTime').textContent = waktu;
+
+            // Restart animasi bar countdown
+            progressBar.className = isMasuk ? "h-full bg-emerald-500" : "h-full bg-rose-500";
+            void progressBar.offsetWidth;
+            progressBar.classList.add('countdown-bar');
+
+            document.getElementById('modalConfirmContent').classList.add('hidden');
+            document.getElementById('modalSuccessContent').classList.remove('hidden');
+
+            if (autoCloseTimer) clearTimeout(autoCloseTimer);
+            autoCloseTimer = setTimeout(() => {
+                finishSuccessAndReturn();
+            }, 4000);
+        }
+
+        function finishSuccessAndReturn() {
+            closeAbsenModal();
+            returnToMenu();
+        }
+
+        // =========================================================================
+        // RIWAYAT ABSENSI TERAKHIR PADA PERANGKAT INI
+        // =========================================================================
+        function saveRecentLog(entry) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.LOGS);
+                const list = raw ? JSON.parse(raw) : [];
+                list.unshift(entry);
+                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(list.slice(0, 6)));
+                renderRecentLogs();
+            } catch (e) {}
+        }
+
+        function renderRecentLogs() {
+            const container = document.getElementById('recentLogContainer');
+            const listEl = document.getElementById('recentLogList');
+            if (!container || !listEl) return;
+
+            let logs = [];
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.LOGS);
+                logs = raw ? JSON.parse(raw) : [];
+            } catch (e) {}
+
+            if (!Array.isArray(logs) || logs.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            listEl.innerHTML = logs.map(item => {
+                const isMasuk = item.tipe === 'masuk';
+                const badgeClass = isMasuk
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-rose-100 text-rose-700';
+                const iconClass = isMasuk ? 'fa-right-to-bracket' : 'fa-right-from-bracket';
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-50/80 border border-slate-100 rounded-xl px-3 py-2 text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-lg ${badgeClass} flex items-center justify-center shrink-0">
+                                <i class="fas ${iconClass} text-[10px]"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate">${escapeHtml(item.nama)}</div>
+                                <div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.lokasi)}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="font-bold text-slate-700 tabular-nums">${escapeHtml(item.waktu)}</div>
+                            <div class="text-[10px] font-semibold ${isMasuk ? 'text-emerald-600' : 'text-rose-500'} uppercase">${isMasuk ? 'Masuk' : 'Pulang'}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearRecentLogs() {
+            try {
+                localStorage.removeItem(STORAGE_KEYS.LOGS);
+            } catch (e) {}
+            renderRecentLogs();
+            showToast("Riwayat perangkat dibersihkan", "info");
+        }
+
+        // =========================================================================
+        // LOGIKA PORTAL PENDAFTARAN KARYAWAN (HALAMAN BERBEDA)
+        // =========================================================================
+        function updateIdCardPreview() {
+            const name = document.getElementById('regName').value.trim();
+            const jabatanFull = document.getElementById('regJabatan').value;
+            const loc = document.getElementById('regLocation').value;
+            const pin = document.getElementById('regPin').value.trim();
+
+            document.getElementById('previewName').textContent = name || 'Nama Lengkap...';
+            document.getElementById('previewJabatan').textContent = jabatanFull ? jabatanFull.split('(')[0].trim() : 'Belum dipilih';
+            document.getElementById('previewLocation').textContent = loc || 'Belum dipilih';
+            document.getElementById('previewPin').textContent = pin ? (showRegPinText ? pin : '•'.repeat(pin.length)) : '••••';
+        }
+
+        function handleRegPinInput(inputEl) {
+            // Hanya izinkan angka maksimal 6 digit
+            inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 6);
+            updateIdCardPreview();
+            checkRegPinAvailability();
+        }
+
+        function checkRegPinAvailability() {
+            const pin = document.getElementById('regPin').value.trim();
+            const statusEl = document.getElementById('regPinStatus');
+            if (!statusEl) return;
+
+            if (pin.length === 0) {
+                statusEl.className = "mt-2 text-xs font-semibold text-slate-500 flex items-center gap-1.5";
+                statusEl.innerHTML = '<i class="fas fa-info-circle text-indigo-400"></i><span>Masukkan 4 sampai 6 angka unik untuk login absensi.</span>';
+                return false;
+            }
+            if (pin.length < 4) {
+                statusEl.className = "mt-2 text-xs font-semibold text-amber-600 flex items-center gap-1.5";
+                statusEl.innerHTML = `<i class="fas fa-exclamation-circle"></i><span>Kurang ${4 - pin.length} angka lagi (minimal 4 angka).</span>`;
+                return false;
+            }
+
+            const exists = employeeData.find(emp => String(emp.pin).trim() === pin);
+            if (exists) {
+                statusEl.className = "mt-2 text-xs font-bold text-rose-600 flex items-center gap-1.5";
+                statusEl.innerHTML = '<i class="fas fa-circle-xmark"></i><span>Kode sudah dipakai karyawan lain! Gunakan kombinasi lain.</span>';
+                return false;
+            }
+
+            statusEl.className = "mt-2 text-xs font-bold text-emerald-600 flex items-center gap-1.5";
+            statusEl.innerHTML = '<i class="fas fa-circle-check"></i><span>Kode tersedia dan siap digunakan.</span>';
+            return true;
+        }
+
+        function generateUniquePin() {
+            playTone('tap');
+            const usedPins = new Set(employeeData.map(e => String(e.pin).trim()));
+            let candidate = '';
+            let tries = 0;
+
+            do {
+                candidate = String(Math.floor(1000 + Math.random() * 9000));
+                tries++;
+            } while (usedPins.has(candidate) && tries < 500);
+
+            if (usedPins.has(candidate)) {
+                candidate = String(Math.floor(100000 + Math.random() * 900000));
+            }
+
+            const pinInput = document.getElementById('regPin');
+            pinInput.value = candidate;
+            showRegPinText = true;
+            pinInput.type = 'text';
+            document.getElementById('regPinEyeIcon').className = 'fas fa-eye-slash text-sm';
+
+            updateIdCardPreview();
+            checkRegPinAvailability();
+            showToast(`Kode acak unik ${candidate} berhasil dibuat`, "info");
+        }
+
+        function toggleRegPinVisibility() {
+            showRegPinText = !showRegPinText;
+            const pinInput = document.getElementById('regPin');
+            const icon = document.getElementById('regPinEyeIcon');
+            pinInput.type = showRegPinText ? 'text' : 'password';
+            icon.className = showRegPinText ? 'fas fa-eye-slash text-sm' : 'fas fa-eye text-sm';
+            updateIdCardPreview();
+        }
+
+        function resetRegisterForm() {
+            document.getElementById('registerForm').reset();
+            updateIdCardPreview();
+            checkRegPinAvailability();
+        }
+
         async function submitRegister() {
             const name = document.getElementById('regName').value.trim();
             const jabatan = document.getElementById('regJabatan').value;
@@ -292,25 +1743,35 @@
             const location = document.getElementById('regLocation').value;
             const pin = document.getElementById('regPin').value.trim();
 
-            // Validasi Input
             if (!name || !jabatan || !phone || !location || !pin) {
-                showToast("Semua kolom wajib diisi!", "error"); return;
+                playTone('error');
+                showToast("Semua kolom wajib dilengkapi!", "error");
+                return;
+            }
+            if (phone.replace(/\D/g, '').length < 8) {
+                playTone('error');
+                showToast("Nomor HP / WhatsApp tidak valid!", "error");
+                return;
             }
             if (pin.length < 4) {
-                showToast("PIN minimal 4 angka!", "error"); return;
+                playTone('error');
+                showToast("Kode absensi minimal 4 angka!", "error");
+                return;
             }
 
-            // Validasi: Cek apakah PIN sudah pernah dipakai karyawan lain
-            const isPinExist = employeeData.find(emp => emp.pin === pin);
+            const isPinExist = employeeData.find(emp => String(emp.pin).trim() === pin);
             if (isPinExist) {
-                showToast("PIN sudah dipakai karyawan lain. Buat PIN unik!", "error"); return;
+                playTone('error');
+                showToast("Kode sudah digunakan karyawan lain. Buat kode unik!", "error");
+                return;
             }
 
             if (isProcessing) return;
             isProcessing = true;
-            
+
             const btn = document.getElementById('btnSubmitReg');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...';
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Menyimpan Data...</span>';
 
             const timestamp = new Date().toLocaleString('id-ID');
             const payload = {
@@ -328,85 +1789,71 @@
                     method: 'POST',
                     body: JSON.stringify(payload)
                 });
-                
-                showToast(`Karyawan ${name} berhasil didaftarkan!`, "success");
-                btn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan Karyawan';
-                isProcessing = false;
-                
-                returnToMenu();
-                syncDataFromCloud(); // Memanggil ulang data agar PIN baru bisa langsung digunakan
+
+                playTone('success');
+                showToast(`Berhasil mendaftarkan ${name} (Kode: ${pin})!`, "success");
+                resetRegisterForm();
+
+                // Sinkronkan ulang data terbaru dari cloud agar kode baru langsung aktif
+                await syncDataFromCloud(false);
             } catch (error) {
-                console.error(error);
-                showToast("Gagal mendaftar ke server.", "error");
-                btn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan Karyawan';
+                console.error("Gagal mendaftar:", error);
+                playTone('error');
+                showToast("Gagal menyimpan ke server. Cek koneksi internet Anda.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-floppy-disk"></i><span>Simpan Data Karyawan</span>';
                 isProcessing = false;
             }
         }
 
-        // --- PROSES ABSENSI (KIRIM DATA LOG ABSENSI) ---
-        async function verifyPinAndAbsen() {
-            if (currentPin.length < 4) {
-                showToast("Masukkan PIN dengan lengkap!", "error"); return;
-            }
-            
-            // Mencari karyawan berdasarkan PIN yang diketik
-            const user = employeeData.find(emp => emp.pin === currentPin);
-            
-            if (!user) {
-                showToast("PIN Salah atau Tidak Terdaftar!", "error");
-                clearPin();
-                return;
-            }
-
-            if (isProcessing) return;
-            isProcessing = true;
-            
-            const btn = document.getElementById('btnSubmitAbsen');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-
-            const timestamp = new Date().toLocaleString('id-ID');
-            const payload = {
-                action: "absensi",
-                waktu: timestamp,
-                nama: user.nama,
-                jabatan: user.jabatan,
-                lokasi: user.lokasi,
-                tipe: currentMode // "masuk" atau "pulang"
-            };
-
+        // Salin URL langsung ke halaman registrasi (#daftar) menggunakan execCommand('copy')
+        function copyRegisterLink() {
+            const baseUrl = window.location.href.split('#')[0];
+            const shareUrl = `${baseUrl}#daftar`;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = shareUrl;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
             try {
-                await fetch(APPSCRIPT_URL, {
-                    method: 'POST',
-                    body: JSON.stringify(payload)
-                });
-                
-                showToast(`Halo ${user.nama}, Absen ${currentMode} Berhasil!`, "success");
-                btn.innerHTML = '<i class="fas fa-check"></i>';
-                isProcessing = false;
-                
-                // Menunggu 1.5 detik agar pengguna bisa membaca pesan berhasil, lalu kembali ke menu
-                setTimeout(() => { returnToMenu(); }, 1500);
-            } catch (error) {
-                console.error(error);
-                showToast("Gagal mengirim absensi ke server.", "error");
-                btn.innerHTML = '<i class="fas fa-check"></i>';
-                isProcessing = false;
+                const ok = document.execCommand('copy');
+                showToast(ok ? "Link halaman daftar berhasil disalin!" : "Gagal menyalin link.", ok ? "success" : "error");
+            } catch (e) {
+                showToast("Gagal menyalin link otomatis.", "error");
+            } finally {
+                document.body.removeChild(tempInput);
             }
         }
 
-        // --- FUNGSI MENAMPILKAN PESAN SINGKAT (TOAST) ---
+        // =========================================================================
+        // TOAST NOTIFICATION
+        // =========================================================================
+        let toastTimer = null;
         function showToast(message, type = 'info') {
             const toast = document.getElementById('toast');
-            toast.textContent = message;
-            // Ganti warna berdasarkan tipe pesan
-            toast.style.backgroundColor = type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6';
-            
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3000);
-        }
+            const text = document.getElementById('toastText');
+            const icon = document.getElementById('toastIcon');
 
-        // Mulai aplikasi
-        window.onload = init;
+            text.textContent = message;
+            if (type === 'success') {
+                toast.style.backgroundColor = 'rgba(5, 150, 105, 0.96)';
+                icon.className = 'fas fa-circle-check';
+            } else if (type === 'error') {
+                toast.style.backgroundColor = 'rgba(225, 29, 72, 0.96)';
+                icon.className = 'fas fa-circle-exclamation';
+            } else {
+                toast.style.backgroundColor = 'rgba(15, 23, 42, 0.95)';
+                icon.className = 'fas fa-circle-info text-sky-400';
+            }
+
+            toast.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3200);
+        }
     </script>
 </body>
 </html>
